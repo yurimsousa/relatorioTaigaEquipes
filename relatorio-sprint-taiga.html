@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatório de Sprint · Taiga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4F6F2;
+    --surface:#FFFFFF;
+    --ink:#17211C;
+    --ink-soft:#455049;
+    --muted:#6E7B73;
+    --pine:#2F6B4F;
+    --pine-deep:#234F3B;
+    --pine-tint:#E7F0EA;
+    --line:#DDE3DC;
+    --line-soft:#EAEEE8;
+    --amber:#B7791F;
+    --amber-tint:#FBF1DD;
+    --red:#B0433A;
+    --red-tint:#F8E4E1;
+    --blue:#2C5C7A;
+    --blue-tint:#E1EDF3;
+    --slate:#5B6660;
+    --slate-tint:#EAEDEB;
+    --radius:12px;
+    --shadow:0 1px 2px rgba(23,33,28,.04), 0 8px 24px rgba(23,33,28,.05);
+    --display:"Space Grotesk", system-ui, sans-serif;
+    --body:"Inter", system-ui, sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--body);
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    font-size:15px;
+  }
+  h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em;}
+  .mono{font-family:var(--mono);}
+
+  /* ---------- Top bar ---------- */
+  header.topbar{
+    position:sticky;top:0;z-index:40;
+    background:rgba(244,246,242,.86);
+    backdrop-filter:saturate(1.4) blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:1120px;margin:0 auto;padding:14px 24px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .mark{width:34px;height:34px;flex:none;color:var(--pine);}
+  .brand h1{font-size:17px;font-weight:700;color:var(--ink);}
+  .brand p{margin:1px 0 0;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500;}
+  .datastate{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--line);}
+  .dot.on{background:var(--pine);}
+
+  main{max-width:1120px;margin:0 auto;padding:28px 24px 96px;}
+
+  /* ---------- Loader ---------- */
+  .intro{margin:8px 0 26px;}
+  .intro h2{font-size:26px;font-weight:600;letter-spacing:-.02em;}
+  .intro p{margin:8px 0 0;color:var(--ink-soft);max-width:64ch;}
+  .loadgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:720px){.loadgrid{grid-template-columns:1fr;}}
+  .drop{
+    background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--radius);
+    padding:22px;transition:border-color .15s, background .15s;
+  }
+  .drop.filled{border-style:solid;border-color:var(--pine);background:linear-gradient(180deg,#fff, #fbfdfb);}
+  .drop.drag{border-color:var(--pine);background:var(--pine-tint);}
+  .drop .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--pine);font-weight:600;}
+  .drop h3{font-size:16px;margin:6px 0 2px;}
+  .drop .hint{font-size:13px;color:var(--muted);}
+  .dz{margin-top:14px;border-radius:9px;background:var(--paper);border:1px solid var(--line-soft);
+    padding:16px;text-align:center;cursor:pointer;transition:background .15s;}
+  .dz:hover{background:var(--pine-tint);}
+  .dz strong{color:var(--pine);font-weight:600;}
+  .dz small{display:block;color:var(--muted);margin-top:3px;font-size:12px;}
+  .urlrow{display:flex;gap:8px;margin-top:12px;}
+  .urlrow input{
+    flex:1;min-width:0;font-family:var(--mono);font-size:11.5px;padding:9px 10px;
+    border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink-soft);
+  }
+  .urlrow input:focus{outline:2px solid var(--pine-tint);border-color:var(--pine);}
+  .filerow{margin-top:12px;display:flex;align-items:center;gap:9px;font-size:13px;color:var(--pine-deep);}
+  .filerow svg{flex:none;}
+  .minierr{margin-top:10px;font-size:12.5px;color:var(--red);background:var(--red-tint);
+    border-radius:8px;padding:8px 11px;display:none;}
+  .minierr.show{display:block;}
+
+  /* ---------- Buttons ---------- */
+  button{font-family:var(--body);cursor:pointer;font-size:13.5px;font-weight:500;
+    border-radius:9px;border:1px solid transparent;padding:9px 14px;transition:all .14s;}
+  .btn-pine{background:var(--pine);color:#fff;}
+  .btn-pine:hover{background:var(--pine-deep);}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--ink-soft);}
+  .btn-ghost:hover{border-color:var(--pine);color:var(--pine-deep);}
+  .btn-link{background:none;border:none;color:var(--pine);padding:9px 10px;text-decoration:underline;text-underline-offset:3px;}
+  button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}
+
+  /* ---------- Controls ---------- */
+  .controls{display:none;}
+  .controls.show{display:block;}
+  .ctrlbar{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px 18px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;
+  }
+  .field label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px;}
+  .selwrap{position:relative;}
+  select#sprint{
+    appearance:none;font-family:var(--display);font-weight:600;font-size:16px;color:var(--ink);
+    background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:11px 40px 11px 14px;
+    min-width:280px;cursor:pointer;
+  }
+  select#sprint:hover{border-color:var(--pine);}
+  .selwrap::after{content:"";position:absolute;right:15px;top:50%;width:9px;height:9px;
+    border-right:2px solid var(--pine);border-bottom:2px solid var(--pine);
+    transform:translateY(-70%) rotate(45deg);pointer-events:none;}
+  input#search{
+    font-family:var(--body);font-size:14px;padding:11px 13px;border:1.5px solid var(--line);
+    border-radius:10px;min-width:200px;background:#fff;
+  }
+  input#search:hover{border-color:var(--pine);}
+  input#search:focus{outline:none;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-tint);}
+  .chips{display:flex;gap:6px;}
+  .chip{background:#fff;border:1px solid var(--line);color:var(--ink-soft);border-radius:20px;padding:8px 14px;font-size:13px;}
+  .chip.active{background:var(--pine);border-color:var(--pine);color:#fff;}
+  .spacer{margin-left:auto;}
+  .actions{display:flex;gap:8px;}
+
+  /* ---------- Summary ---------- */
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0 24px;}
+  @media(max-width:720px){.summary{grid-template-columns:repeat(2,1fr);}}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;}
+  .stat .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;}
+  .stat .v{font-family:var(--display);font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:4px;line-height:1;}
+  .stat .sub{font-size:12px;color:var(--muted);margin-top:5px;}
+  .stat .track{height:5px;border-radius:3px;background:var(--line-soft);margin-top:9px;overflow:hidden;}
+  .stat .track > i{display:block;height:100%;background:var(--pine);border-radius:3px;}
+
+  /* ---------- Report ---------- */
+  .sprint-head{display:flex;align-items:baseline;gap:12px;margin:26px 0 12px;padding-bottom:10px;border-bottom:2px solid var(--ink);}
+  .sprint-head h2{font-size:19px;font-weight:700;}
+  .sprint-head .count{font-size:13px;color:var(--muted);}
+
+  .us{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden;}
+  .us-head{display:flex;align-items:center;gap:12px;padding:15px 18px;cursor:pointer;}
+  .us-head:hover{background:#fbfdfb;}
+  .caret{width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);
+    transform:rotate(45deg);transition:transform .18s;flex:none;margin-right:2px;}
+  .us.collapsed .caret{transform:rotate(-45deg);}
+  .ref{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--pine-deep);
+    background:var(--pine-tint);border-radius:6px;padding:3px 7px;flex:none;}
+  .us-title{font-weight:600;font-size:15.5px;flex:1;min-width:0;}
+  .us-meta{display:flex;align-items:center;gap:10px;flex:none;}
+  .assignee{font-size:12.5px;color:var(--ink-soft);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;}
+  .points{font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--paper);border-radius:6px;padding:3px 7px;border:1px solid var(--line-soft);}
+  .badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+  .b-done{background:var(--pine-tint);color:var(--pine-deep);}
+  .b-progress{background:var(--amber-tint);color:var(--amber);}
+  .b-blocked{background:var(--red-tint);color:var(--red);}
+  .b-ready{background:var(--blue-tint);color:var(--blue);}
+  .b-new{background:var(--slate-tint);color:var(--slate);}
+
+  .tprogress{display:flex;align-items:center;gap:9px;padding:0 18px 12px 41px;margin-top:-4px;}
+  .tprogress .track{flex:1;height:5px;border-radius:3px;background:var(--line-soft);overflow:hidden;}
+  .tprogress .track > i{display:block;height:100%;background:var(--pine);}
+  .tprogress .lbl{font-size:12px;color:var(--muted);white-space:nowrap;}
+
+  .tasks{border-top:1px solid var(--line-soft);background:#fcfdfc;}
+  .us.collapsed .tasks,.us.collapsed .tprogress{display:none;}
+  .task{display:flex;align-items:center;gap:11px;padding:11px 18px 11px 41px;border-bottom:1px solid var(--line-soft);}
+  .task:last-child{border-bottom:none;}
+  .task .ref{background:var(--slate-tint);color:var(--slate);}
+  .task-title{flex:1;min-width:0;font-size:14px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .no-tasks{padding:12px 18px 14px 41px;font-size:13px;color:var(--muted);font-style:italic;}
+
+  .orphan .us-head{cursor:default;background:var(--paper);}
+  .orphan .caret{display:none;}
+
+  .empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);
+    padding:44px;text-align:center;color:var(--muted);}
+  .empty svg{color:var(--line);margin-bottom:10px;}
+
+  footer.note{max-width:1120px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:12.5px;}
+  footer.note code{font-family:var(--mono);background:var(--surface);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;font-size:11.5px;}
+
+  /* ---------- Print ---------- */
+  @media print{
+    header.topbar,.intro,.loadgrid,.ctrlbar,footer.note,.actions,.caret{display:none !important;}
+    body{background:#fff;}
+    main{padding:0;max-width:none;}
+    .us,.stat{box-shadow:none;break-inside:avoid;}
+    .us.collapsed .tasks,.us.collapsed .tprogress{display:block !important;}
+    .summary{margin-top:0;}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 2L6 10h3l-4 6h5v4h4v-4h5l-4-6h3L12 2z" fill="currentColor"/>
+    </svg>
+    <div class="brand">
+      <h1>Relatório de Sprint</h1>
+      <p>Taiga · exportação CSV</p>
+    </div>
+    <div class="datastate">
+      <span class="dot" id="dotUs"></span> histórias
+      <span class="dot" id="dotTasks" style="margin-left:8px"></span> tarefas
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- LOADER -->
+  <section id="loader">
+    <div class="intro">
+      <h2>Escolha a sprint. Veja histórias e tarefas.</h2>
+      <p>Carregue os dois arquivos CSV exportados do Taiga (histórias de usuário e tarefas). O relatório agrupa cada tarefa embaixo da sua história, filtrado pela sprint que você selecionar.</p>
+    </div>
+    <div class="loadgrid">
+      <!-- US -->
+      <div class="drop" id="dropUs">
+        <div class="eyebrow">Arquivo 1</div>
+        <h3>Histórias de usuário</h3>
+        <div class="hint">Exportação <span class="mono">/userstories/csv</span></div>
+        <div class="dz" id="dzUs">
+          <strong>Arraste o CSV</strong> ou clique para escolher
+          <small>também aceita colar o conteúdo copiado</small>
+        </div>
+        <input type="file" id="fileUs" accept=".csv,text/csv" hidden>
+        <div class="urlrow">
+          <input type="text" id="urlUs" placeholder="ou cole a URL do CSV" value="https://taiga-secom.presidencia.gov.br/api/v1/userstories/csv?uuid=9bd3b0d2745b47b09ec7cbe754d05c2f">
+          <button class="btn-ghost" id="btnUrlUs">Buscar</button>
+        </div>
+        <div class="minierr" id="errUs"></div>
+        <div class="filerow" id="okUs" style="display:none"></div>
+      </div>
+      <!-- Tasks -->
+      <div class="drop" id="dropTasks">
+        <div class="eyebrow">Arquivo 2</div>
+        <h3>Tarefas</h3>
+        <div class="hint">Exportação <span class="mono">/tasks/csv</span></div>
+        <div class="dz" id="dzTasks">
+          <strong>Arraste o CSV</strong> ou clique para escolher
+          <small>também aceita colar o conteúdo copiado</small>
+        </div>
+        <input type="file" id="fileTasks" accept=".csv,text/csv" hidden>
+        <div class="urlrow">
+          <input type="text" id="urlTasks" placeholder="ou cole a URL do CSV" value="https://taiga-secom.presidencia.gov.br/api/v1/tasks/csv?uuid=0f2d937bc62249a293c2d5a895070dc8">
+          <button class="btn-ghost" id="btnUrlTasks">Buscar</button>
+        </div>
+        <div class="minierr" id="errTasks"></div>
+        <div class="filerow" id="okTasks" style="display:none"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTROLS + REPORT -->
+  <section class="controls" id="controls">
+    <div class="ctrlbar">
+      <div class="field">
+        <label for="sprint">Sprint</label>
+        <div class="selwrap"><select id="sprint"></select></div>
+      </div>
+      <div class="field">
+        <label for="search">Buscar</label>
+        <input type="text" id="search" placeholder="ref, título ou responsável">
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <div class="chips" id="statusChips">
+          <button class="chip active" data-f="all">Todas</button>
+          <button class="chip" data-f="open">Abertas</button>
+          <button class="chip" data-f="done">Concluídas</button>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <div class="actions">
+        <button class="btn-ghost" id="btnExport">Exportar CSV</button>
+        <button class="btn-ghost" id="btnPrint">Imprimir / PDF</button>
+        <button class="btn-ghost" id="btnReset">Trocar arquivos</button>
+      </div>
+    </div>
+
+    <div class="summary" id="summary"></div>
+    <div id="report"></div>
+  </section>
+</main>
+
+<footer class="note">
+  Vínculo entre tarefa e história feito pela coluna <code>user_story</code> do CSV de tarefas (referência da história-mãe) cruzada com a coluna <code>ref</code> das histórias. O filtro de sprint usa a coluna <code>sprint</code>. Nada sai deste navegador — os arquivos são lidos localmente.
+</footer>
+
+<script>
+"use strict";
+
+/* ============ Estado ============ */
+const state = { us:null, tasks:null, C:null, sprintList:[], filter:"all" };
+
+/* ============ Parser CSV robusto ============ */
+function parseCSV(text){
+  if(!text) return [];
+  if(text.charCodeAt(0) === 0xFEFF) text = text.slice(1); // remove BOM
+  const rows=[]; let field="", row=[], q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c === '"'){ if(text[i+1] === '"'){ field+='"'; i++; } else q=false; }
+      else field+=c;
+    } else {
+      if(c === '"') q=true;
+      else if(c === ',') { row.push(field); field=""; }
+      else if(c === '\r') { /* ignora */ }
+      else if(c === '\n') { row.push(field); rows.push(row); row=[]; field=""; }
+      else field+=c;
+    }
+  }
+  if(field.length>0 || row.length>0){ row.push(field); rows.push(row); }
+  return rows;
+}
+function toObjects(rows){
+  if(!rows.length) return {headers:[],data:[]};
+  const headers = rows[0].map(h => (h||"").trim());
+  const data = [];
+  for(let r=1;r<rows.length;r++){
+    if(rows[r].length===1 && rows[r][0]==="") continue; // linha vazia
+    const o={};
+    headers.forEach((h,i)=> o[h] = rows[r][i] !== undefined ? rows[r][i] : "");
+    data.push(o);
+  }
+  return {headers,data};
+}
+
+/* ============ Detecção de colunas ============ */
+function norm(s){ return (s||"").toString().trim().toLowerCase().replace(/[\s_\-\.]+/g,""); }
+function findCol(headers, candidates){
+  const n = headers.map(norm);
+  for(const c of candidates){ const i=n.indexOf(norm(c)); if(i!==-1) return headers[i]; }
+  for(const c of candidates){ const i=n.findIndex(h=>h.includes(norm(c))); if(i!==-1) return headers[i]; }
+  return null;
+}
+function detectColumns(usH, tH){
+  return {
+    us:{
+      ref:      findCol(usH,["ref","id"]),
+      subject:  findCol(usH,["subject","asunto","titulo","title","nome"]),
+      sprint:   findCol(usH,["sprint","milestone"]),
+      status:   findCol(usH,["status","estado","situacao"]),
+      assigned: findCol(usH,["assigned_to","assignedto","assignedtofullname","responsavel","assigned_users","assignedusers"]),
+      points:   findCol(usH,["total-points","totalpoints","points","pontos"]),
+      closed:   findCol(usH,["is_closed","isclosed"]),
+    },
+    t:{
+      ref:      findCol(tH,["ref","id"]),
+      subject:  findCol(tH,["subject","asunto","titulo","title","nome"]),
+      sprint:   findCol(tH,["sprint","milestone"]),
+      status:   findCol(tH,["status","estado","situacao"]),
+      assigned: findCol(tH,["assigned_to","assignedto","assignedtofullname","responsavel"]),
+      userstory:findCol(tH,["user_story","userstory","us","userstoryref","historia","story"]),
+      closed:   findCol(tH,["is_closed","isclosed"]),
+    }
+  };
+}
+
+/* ============ Helpers ============ */
+function sprintLabel(v){ v=(v||"").trim(); return v==="" ? "— Sem sprint (Backlog) —" : v; }
+function truthy(v){ v=(v||"").toString().trim().toLowerCase(); return v==="true"||v==="1"||v==="sim"||v==="x"||v==="yes"; }
+function digits(v){ const m=(v||"").match(/\d+/); return m?m[0]:null; }
+
+function isClosed(item, cols){
+  if(cols.closed && item[cols.closed]!=="") return truthy(item[cols.closed]);
+  return statusKind(item[cols.status], false)==="done";
+}
+function statusKind(status, closed){
+  if(closed) return "done";
+  const s = norm(status);
+  if(!s) return "new";
+  if(/(conclu|feito|done|closed|fechad|finaliz|resolv)/.test(s)) return "done";
+  if(/(progress|andament|fazendo|doing|desenvolv|executand)/.test(s)) return "progress";
+  if(/(bloque|block|impedid|paralis)/.test(s)) return "blocked";
+  if(/(pront|ready|aprovad|teste|test|valida)/.test(s)) return "ready";
+  return "new";
+}
+function badge(status, closed){
+  const k = statusKind(status, closed);
+  const label = (status||"").trim() || (closed?"Concluída":"—");
+  return `<span class="badge b-${k}">${esc(label)}</span>`;
+}
+function esc(s){ return (s||"").toString().replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ============ Montagem do modelo ============ */
+function buildModel(){
+  const C = state.C;
+  const usList = state.us.data.map(u=>({
+    ref: (u[C.us.ref]||"").trim(),
+    refDigits: digits(u[C.us.ref]),
+    subject: (u[C.us.subject]||"").trim() || "(sem título)",
+    sprint: sprintLabel(u[C.us.sprint]),
+    status: u[C.us.status]||"",
+    assigned: (u[C.us.assigned]||"").trim(),
+    points: (u[C.us.points]||"").trim(),
+    closed: isClosed(u,C.us),
+    tasks: []
+  }));
+
+  // índices para vincular tarefas às histórias
+  const byRef = new Map(), byDigits = new Map(), bySubject = new Map();
+  usList.forEach(u=>{
+    if(u.ref) byRef.set(u.ref.toLowerCase(), u);
+    if(u.refDigits) byDigits.set(u.refDigits, u);
+    if(u.subject) bySubject.set(u.subject.toLowerCase(), u);
+  });
+
+  const orphans = [];
+  state.tasks.data.forEach(t=>{
+    const task = {
+      ref: (t[C.t.ref]||"").trim(),
+      subject: (t[C.t.subject]||"").trim() || "(sem título)",
+      sprint: sprintLabel(t[C.t.sprint]),
+      status: t[C.t.status]||"",
+      assigned: (t[C.t.assigned]||"").trim(),
+      closed: isClosed(t,C.t)
+    };
+    const rawUs = C.t.userstory ? (t[C.t.userstory]||"").trim() : "";
+    let parent=null;
+    if(rawUs){
+      const d=digits(rawUs);
+      if(d && byDigits.has(d)) parent=byDigits.get(d);
+      else if(byRef.has(rawUs.toLowerCase())) parent=byRef.get(rawUs.toLowerCase());
+      else if(bySubject.has(rawUs.toLowerCase())) parent=bySubject.get(rawUs.toLowerCase());
+    }
+    if(parent) parent.tasks.push(task);
+    else orphans.push(task);
+  });
+
+  // lista de sprints (união), com Backlog por último
+  const set = new Set();
+  usList.forEach(u=>set.add(u.sprint));
+  orphans.forEach(t=>set.add(t.sprint));
+  const backlog = "— Sem sprint (Backlog) —";
+  const list = [...set].filter(s=>s!==backlog).sort((a,b)=>a.localeCompare(b,"pt-BR",{numeric:true}));
+  if(set.has(backlog)) list.push(backlog);
+
+  state.model = { usList, orphans, sprintList:list };
+}
+
+/* ============ Render ============ */
+function matchFilter(item){
+  if(state.filter==="all") return true;
+  if(state.filter==="done") return item.closed;
+  return !item.closed; // open
+}
+function matchSearch(u){
+  const q = norm(document.getElementById("search").value);
+  if(!q) return true;
+  const hay = norm(u.ref+" "+u.subject+" "+u.assigned + " " + u.tasks.map(t=>t.ref+t.subject+t.assigned).join(" "));
+  return hay.includes(q);
+}
+
+function render(){
+  const sel = document.getElementById("sprint").value;
+  const report = document.getElementById("report");
+  const {usList, orphans} = state.model;
+  const sprints = sel==="__ALL__" ? state.model.sprintList : [sel];
+
+  let html="";
+  let totUs=0, totTasks=0, totPoints=0, doneTasks=0;
+
+  sprints.forEach(sp=>{
+    let usIn = usList.filter(u=>u.sprint===sp).filter(matchSearch);
+    // tarefas avulsas desta sprint (sem história OU história em outra sprint)
+    let orphIn = orphans.filter(t=>t.sprint===sp);
+
+    // aplica filtro de status às tarefas exibidas e às histórias
+    const usRender = usIn.map(u=>{
+      const tasksF = u.tasks.filter(matchFilter);
+      return {u, tasksF};
+    }).filter(x=> matchFilter(x.u) || x.tasksF.length>0 || state.filter==="all");
+
+    const orphF = orphIn.filter(matchFilter).filter(t=>{
+      const q=norm(document.getElementById("search").value);
+      return !q || norm(t.ref+" "+t.subject+" "+t.assigned).includes(q);
+    });
+
+    if(usRender.length===0 && orphF.length===0) {
+      if(sprints.length===1){
+        report.innerHTML = emptyState("Nada encontrado nesta sprint com os filtros atuais.");
+        updateSummary(0,0,0,0);
+        return;
+      }
+      return;
+    }
+
+    const tcount = usRender.reduce((a,x)=>a+x.tasksF.length,0)+orphF.length;
+    html += `<div class="sprint-head"><h2>${esc(sp)}</h2>
+      <span class="count">${usRender.length} história(s) · ${tcount} tarefa(s)</span></div>`;
+
+    usRender.forEach(({u,tasksF})=>{
+      totUs++; totPoints += parseFloat(u.points)||0;
+      const done = tasksF.filter(t=>t.closed).length;
+      totTasks += tasksF.length; doneTasks += done;
+      const pct = tasksF.length ? Math.round(done/tasksF.length*100) : (u.closed?100:0);
+
+      html += `<div class="us collapsed">
+        <div class="us-head" onclick="this.parentNode.classList.toggle('collapsed')">
+          <span class="caret"></span>
+          <span class="ref">${esc(u.ref?("#"+u.ref):"US")}</span>
+          <span class="us-title">${esc(u.subject)}</span>
+          <span class="us-meta">
+            ${u.points?`<span class="points">${esc(u.points)} pts</span>`:""}
+            ${u.assigned?`<span class="assignee">${esc(u.assigned)}</span>`:""}
+            ${badge(u.status,u.closed)}
+          </span>
+        </div>`;
+      if(tasksF.length){
+        html += `<div class="tprogress"><span class="lbl">${done}/${tasksF.length} tarefas</span>
+          <span class="track"><i style="width:${pct}%"></i></span><span class="lbl">${pct}%</span></div>`;
+        html += `<div class="tasks">`;
+        tasksF.forEach(t=>{
+          html += `<div class="task">
+            <span class="ref">${esc(t.ref?("#"+t.ref):"T")}</span>
+            <span class="task-title">${esc(t.subject)}</span>
+            ${t.assigned?`<span class="assignee">${esc(t.assigned)}</span>`:""}
+            ${badge(t.status,t.closed)}
+          </div>`;
+        });
+        html += `</div>`;
+      } else {
+        html += `<div class="no-tasks">Sem tarefas${state.filter!=="all"?" com este filtro":""}.</div>`;
+      }
+      html += `</div>`;
+    });
+
+    if(orphF.length){
+      totTasks += orphF.length; doneTasks += orphF.filter(t=>t.closed).length;
+      html += `<div class="us orphan"><div class="us-head">
+        <span class="ref">avulsas</span>
+        <span class="us-title">Tarefas sem história vinculada nesta sprint</span>
+        <span class="us-meta"><span class="points">${orphF.length}</span></span></div>
+        <div class="tasks">`;
+      orphF.forEach(t=>{
+        html += `<div class="task">
+          <span class="ref">${esc(t.ref?("#"+t.ref):"T")}</span>
+          <span class="task-title">${esc(t.subject)}</span>
+          ${t.assigned?`<span class="assignee">${esc(t.assigned)}</span>`:""}
+          ${badge(t.status,t.closed)}</div>`;
+      });
+      html += `</div></div>`;
+    }
+  });
+
+  report.innerHTML = html || emptyState("Nada encontrado com os filtros atuais.");
+  const pctAll = totTasks ? Math.round(doneTasks/totTasks*100) : 0;
+  updateSummary(totUs, totTasks, totPoints, pctAll, doneTasks);
+}
+
+function emptyState(msg){
+  return `<div class="empty">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+      <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>
+    <div>${esc(msg)}</div></div>`;
+}
+function updateSummary(us,tasks,points,pct,done){
+  const el = document.getElementById("summary");
+  el.innerHTML = `
+    <div class="stat"><div class="k">Histórias</div><div class="v">${us}</div></div>
+    <div class="stat"><div class="k">Tarefas</div><div class="v">${tasks}</div>
+      <div class="sub">${done!==undefined?done+" concluídas":""}</div></div>
+    <div class="stat"><div class="k">Pontos</div><div class="v">${points%1===0?points:points.toFixed(1)}</div></div>
+    <div class="stat"><div class="k">Conclusão</div><div class="v">${pct}%</div>
+      <div class="track"><i style="width:${pct}%"></i></div></div>`;
+}
+
+/* ============ Fluxo de carregamento ============ */
+function markLoaded(which, name){
+  document.getElementById(which==="us"?"dotUs":"dotTasks").classList.add("on");
+  const drop = document.getElementById(which==="us"?"dropUs":"dropTasks");
+  drop.classList.add("filled");
+  const ok = document.getElementById(which==="us"?"okUs":"okTasks");
+  ok.style.display="flex";
+  ok.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg> ${esc(name)} carregado`;
+  if(state.us && state.tasks) activate();
+}
+function ingest(which, text, name){
+  const {headers,data} = toObjects(parseCSV(text));
+  if(!headers.length){ showErr(which,"Arquivo vazio ou ilegível."); return; }
+  if(which==="us") state.us={headers,data}; else state.tasks={headers,data};
+  markLoaded(which, name||"CSV");
+}
+function showErr(which,msg){
+  const e=document.getElementById(which==="us"?"errUs":"errTasks");
+  e.textContent=msg; e.classList.add("show");
+  setTimeout(()=>e.classList.remove("show"),6000);
+}
+function activate(){
+  state.C = detectColumns(state.us.headers, state.tasks.headers);
+  // valida colunas mínimas
+  if(!state.C.us.sprint){ showErr("us","Não encontrei a coluna 'sprint' no CSV de histórias."); return; }
+  buildModel();
+  const sel = document.getElementById("sprint");
+  sel.innerHTML = `<option value="__ALL__">Todas as sprints</option>` +
+    state.model.sprintList.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  // seleciona a primeira sprint real (não backlog) por padrão
+  const firstReal = state.model.sprintList.find(s=>!s.includes("Backlog"));
+  sel.value = firstReal || "__ALL__";
+  document.getElementById("loader").style.display="none";
+  document.getElementById("controls").classList.add("show");
+  render();
+}
+
+/* ============ Exportar ============ */
+function exportCSV(){
+  const sel=document.getElementById("sprint").value;
+  const sprints = sel==="__ALL__"?state.model.sprintList:[sel];
+  const rows=[["Sprint","Tipo","Ref","Titulo","Historia","Status","Responsavel","Pontos"]];
+  const q = c => '"'+(c||"").toString().replace(/"/g,'""')+'"';
+  sprints.forEach(sp=>{
+    state.model.usList.filter(u=>u.sprint===sp).forEach(u=>{
+      rows.push([sp,"Historia",u.ref,u.subject,"",u.status,u.assigned,u.points]);
+      u.tasks.forEach(t=> rows.push([sp,"Tarefa",t.ref,t.subject,u.ref,t.status,t.assigned,""]));
+    });
+    state.model.orphans.filter(t=>t.sprint===sp).forEach(t=>
+      rows.push([sp,"Tarefa (avulsa)",t.ref,t.subject,"",t.status,t.assigned,""]));
+  });
+  const csv="\uFEFF"+rows.map(r=>r.map(q).join(",")).join("\r\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`relatorio-sprint-${(sel==="__ALL__"?"todas":sel).replace(/[^\w]+/g,"-").toLowerCase()}.csv`;
+  a.click();
+}
+
+/* ============ Wiring ============ */
+function wireDrop(which){
+  const suffix = which==="us"?"Us":"Tasks";
+  const dz=document.getElementById("dz"+suffix);
+  const drop=document.getElementById("drop"+suffix);
+  const file=document.getElementById("file"+suffix);
+  dz.addEventListener("click",()=>file.click());
+  file.addEventListener("change",e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader(); r.onload=()=>ingest(which,r.result,f.name); r.readAsText(f,"utf-8");
+  });
+  ["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("drag");}));
+  ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("drag");}));
+  drop.addEventListener("drop",e=>{
+    const f=e.dataTransfer.files[0]; if(!f) return;
+    const r=new FileReader(); r.onload=()=>ingest(which,r.result,f.name); r.readAsText(f,"utf-8");
+  });
+  // colar
+  drop.addEventListener("paste",e=>{
+    const txt=(e.clipboardData||window.clipboardData).getData("text");
+    if(txt && txt.includes(",")){ ingest(which,txt,"colado"); }
+  });
+  drop.setAttribute("tabindex","0");
+}
+async function fetchUrl(which){
+  const url=document.getElementById(which==="us"?"urlUs":"urlTasks").value.trim();
+  if(!url){ showErr(which,"Cole a URL primeiro."); return; }
+  const btn=document.getElementById(which==="us"?"btnUrlUs":"btnUrlTasks");
+  btn.textContent="…";
+  try{
+    const res=await fetch(url);
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const txt=await res.text();
+    ingest(which,txt,"via URL");
+  }catch(err){
+    showErr(which,"Não deu pra buscar direto (provável bloqueio de CORS do servidor). Abra a URL no navegador, salve o CSV e arraste aqui.");
+  }finally{ btn.textContent="Buscar"; }
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+  wireDrop("us"); wireDrop("tasks");
+  document.getElementById("btnUrlUs").addEventListener("click",()=>fetchUrl("us"));
+  document.getElementById("btnUrlTasks").addEventListener("click",()=>fetchUrl("tasks"));
+  document.getElementById("sprint").addEventListener("change",render);
+  document.getElementById("search").addEventListener("input",render);
+  document.getElementById("statusChips").addEventListener("click",e=>{
+    const b=e.target.closest(".chip"); if(!b) return;
+    document.querySelectorAll("#statusChips .chip").forEach(c=>c.classList.remove("active"));
+    b.classList.add("active"); state.filter=b.dataset.f; render();
+  });
+  document.getElementById("btnExport").addEventListener("click",exportCSV);
+  document.getElementById("btnPrint").addEventListener("click",()=>window.print());
+  document.getElementById("btnReset").addEventListener("click",()=>location.reload());
+});
+</script>
+</body>
+</html>
